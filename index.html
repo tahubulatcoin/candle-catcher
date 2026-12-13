@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Candle Catcher — Meme Coin Mini Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#eef3ee;
+    --panel:#ffffff;
+    --panel-2:#f4f8f4;
+    --ink:#10231a;
+    --muted:#5b6f64;
+    --line:#d7e3d9;
+    --green:#0da678;
+    --green-bright:#16c784;
+    --red:#ea3943;
+    --gold:#f0b90b;
+    --purple:#9945ff;
+    --teal:#14f195;
+    --shadow:0 18px 45px rgba(16,60,40,.14);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#07120d;
+      --panel:#0c1d15;
+      --panel-2:#10261b;
+      --ink:#eafff3;
+      --muted:#93b3a2;
+      --line:#1d3a2b;
+      --shadow:0 18px 45px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(20,241,149,.16), transparent 60%),
+      radial-gradient(700px 450px at -10% 20%, rgba(153,69,255,.12), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;min-height:44px;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 34px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(240,185,11,.45))}
+  .title-block{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.02;letter-spacing:.5px;text-transform:uppercase}
+  h1 .g{color:var(--green-bright)}
+  h1 .r{color:var(--red)}
+  .tagline{margin:5px 0 0;color:var(--muted);font-size:15px;font-weight:500}
+  .tagline b{color:var(--ink)}
+  .ticker{
+    display:flex;gap:8px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;
+  }
+  .tick{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:7px 12px;display:inline-flex;gap:7px;align-items:center;
+  }
+  .tick .up{color:var(--green-bright)}
+  .tick .dn{color:var(--red)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+  @media (max-width:920px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+  .stage-card{
+    background:#08130d;border:1px solid #1d3a2b;border-radius:22px;overflow:hidden;
+    box-shadow:var(--shadow);
+  }
+  .hud{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:12px 14px;background:#0a1a11;border-bottom:1px solid #1d3a2b;color:#eafff3;
+  }
+  .hud .stat{display:flex;flex-direction:column;line-height:1.1;min-width:74px}
+  .hud .stat small{font-size:10.5px;letter-spacing:1.6px;color:#7fae95;text-transform:uppercase;font-weight:700}
+  .hud .stat strong{font-family:"IBM Plex Mono",monospace;font-size:23px;font-weight:700}
+  .hud .stat strong.gold{color:var(--gold)}
+  .hud .stat strong.combo{color:var(--teal)}
+  .hud .spacer{flex:1}
+  .hearts{display:flex;gap:4px;align-items:center;padding:4px 2px}
+  .hearts svg{width:24px;height:24px}
+  .hearts .lost{opacity:.18;filter:grayscale(1)}
+  .icon-btn{
+    width:44px;height:44px;border-radius:12px;border:1px solid #26513a;background:#0f2819;color:#d9ffe9;
+    display:inline-flex;align-items:center;justify-content:center;padding:0;
+  }
+  .icon-btn:hover{background:#143322}
+  .icon-btn svg{width:20px;height:20px}
+
+  .stage{position:relative;background:#08130d}
+  canvas#game{display:block;width:100%;aspect-ratio:4/3;touch-action:none;cursor:crosshair}
+  @media (max-width:560px){canvas#game{aspect-ratio:1/1.08}}
+
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;gap:10px;
+    background:radial-gradient(600px 380px at 50% 42%, rgba(20,241,149,.13), transparent 65%), rgba(4,12,8,.72);
+    color:#eafff3;backdrop-filter:blur(2px);
+  }
+  .overlay[hidden]{display:none}
+  .overlay h2{margin:0;font-size:clamp(30px,6vw,52px);text-transform:uppercase;letter-spacing:1px;line-height:1.02}
+  .overlay h2 .g{color:var(--teal)}
+  .overlay h2 .r{color:#ff5c66}
+  .overlay p{margin:0;max-width:460px;color:#b9d8c6;font-size:15.5px;font-weight:500;line-height:1.45}
+  .overlay .big-score{font-family:"IBM Plex Mono",monospace;font-size:clamp(38px,8vw,60px);font-weight:700;color:var(--gold);line-height:1}
+  .overlay .rank{
+    font-family:"IBM Plex Mono",monospace;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+    color:#08130d;background:var(--teal);border-radius:999px;padding:6px 16px;font-size:13px;
+  }
+  .overlay .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .btn{
+    border:none;border-radius:14px;padding:13px 26px;font-size:17px;font-weight:700;letter-spacing:.4px;
+    background:linear-gradient(180deg,#1fe39a,#0da678);color:#04150c;
+    box-shadow:0 10px 24px rgba(20,241,149,.35);
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{
+    background:transparent;color:#d9ffe9;border:1.5px solid #2c5c41;box-shadow:none;font-size:15px;padding:12px 20px;
+  }
+  .btn.ghost:hover{background:#0f2819}
+
+  .touch-controls{
+    display:none;gap:12px;padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:#0a1a11;border-top:1px solid #1d3a2b;
+  }
+  .touch-controls button{
+    flex:1;height:58px;border-radius:16px;border:1px solid #26513a;background:#0f2819;color:#d9ffe9;
+    font-size:24px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .touch-controls button:active{background:#1a4530}
+  @media (hover:none) and (pointer:coarse){.touch-controls{display:flex}}
+
+  /* ---------- side panel ---------- */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:var(--shadow);
+  }
+  .card h3{margin:0 0 12px;font-size:16px;text-transform:uppercase;letter-spacing:1.4px}
+  .diff{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .diff button{
+    border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink);
+    border-radius:13px;padding:10px 4px;font-weight:700;font-size:14.5px;line-height:1.25;
+  }
+  .diff button small{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);font-weight:600}
+  .diff button[aria-pressed="true"]{border-color:var(--green-bright);background:rgba(20,241,149,.14);color:var(--ink)}
+  .diff button[aria-pressed="true"] small{color:var(--green)}
+
+  .legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .legend li{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px}
+  .legend .ic{width:34px;height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .legend .pts{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px}
+  .pts.plus{color:var(--green)}
+  .pts.minus{color:var(--red)}
+  .legend .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:500}
+
+  .howto{margin:0;padding-left:20px;color:var(--muted);font-weight:500;font-size:14.5px;line-height:1.65}
+  .howto b{color:var(--ink)}
+  kbd{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--panel-2);
+    border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;color:var(--ink);
+  }
+  .levelbar{height:10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);overflow:hidden}
+  .levelbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--purple),var(--teal));border-radius:999px;transition:width .25s linear}
+  .session{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .session .cell{background:var(--panel-2);border:1px solid var(--line);border-radius:13px;padding:11px 13px}
+  .session small{display:block;font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .session strong{font-family:"IBM Plex Mono",monospace;font-size:21px}
+
+  /* ---------- leaderboard ---------- */
+  .lb-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .lb-filter button{
+    border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink);
+    border-radius:999px;padding:6px 12px;font-weight:700;font-size:12.5px;min-height:32px;
+  }
+  .lb-filter button[aria-pressed="true"]{border-color:var(--gold);background:rgba(240,185,11,.16)}
+  .lb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .lb-list li{display:flex;align-items:baseline;gap:10px;font-weight:600;font-size:14.5px}
+  .lb-list .pos{font-family:"IBM Plex Mono",monospace;font-weight:700;width:26px;flex:0 0 auto;color:var(--muted)}
+  .lb-list li.top .pos{color:var(--gold)}
+  .lb-list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-list .sc{font-family:"IBM Plex Mono",monospace;font-weight:700}
+  .lb-list .md{font-size:11.5px;color:var(--muted);font-weight:600}
+  .lb-list li.me{background:rgba(240,185,11,.14);border:1px solid rgba(240,185,11,.5);border-radius:10px;padding:6px 8px;margin:-6px -8px}
+  .lb-empty,.lb-status{margin:0;color:var(--muted);font-size:13.5px;font-weight:500}
+  .lb-status{margin-top:10px}
+
+  /* ---------- save score form (game over overlay) ---------- */
+  .lb-form{display:none;flex-direction:column;gap:8px;align-items:center;width:100%;max-width:420px;margin-top:4px}
+  .lb-form.show{display:flex}
+  .lb-form .lb-row{display:flex;gap:8px;width:100%;justify-content:center;flex-wrap:wrap}
+  .lb-form input{
+    flex:1;min-width:160px;max-width:240px;border-radius:12px;border:1.5px solid #2c5c41;
+    background:#0f2819;color:#eafff3;font-family:inherit;font-size:16px;font-weight:600;
+    padding:11px 14px;min-height:44px;
+  }
+  .lb-form input::placeholder{color:#7fae95}
+  .lb-form .lb-msg{margin:0;font-size:13.5px;color:#7fae95}
+  .lb-form .lb-msg.ok{color:#14f195}
+  .lb-form .lb-msg.err{color:#ff5c66}
+
+  footer{margin-top:20px;color:var(--muted);font-size:13px;font-weight:500;text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){
+    .levelbar i{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="34" r="26" fill="#f0b90b"/>
+      <circle cx="32" cy="34" r="26" fill="none" stroke="#b8860b" stroke-width="3"/>
+      <circle cx="32" cy="34" r="19.5" fill="none" stroke="#d99a06" stroke-width="2.5"/>
+      <path d="M14 22 Q32 4 50 22 L50 17 Q32 1 14 17 Z" fill="#9945ff"/>
+      <rect x="44" y="15" width="15" height="5.5" rx="2.75" fill="#7c2ee0" transform="rotate(14 51 18)"/>
+      <circle cx="25" cy="32" r="3" fill="#3a2a00"/>
+      <circle cx="39" cy="32" r="3" fill="#3a2a00"/>
+      <path d="M25 41 Q32 47 39 41" fill="none" stroke="#3a2a00" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div class="title-block">
+      <h1>Candle <span class="g">Catch</span><span class="r">er</span></h1>
+      <p class="tagline">The meme coin mini game. Catch the <b>green candles</b>, dodge the <b>rug pulls</b>, ride it to the moon.</p>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <span class="tick">MEME <span class="up">▲ 420%</span></span>
+      <span class="tick">SOL <span class="up">▲ 6.9%</span></span>
+      <span class="tick">RUG <span class="dn">▼ 99%</span></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ================= GAME ================= -->
+    <section class="stage-card" aria-label="Game">
+      <div class="hud">
+        <div class="stat"><small>Score</small><strong class="gold" id="hudScore">0</strong></div>
+        <div class="stat"><small>Combo</small><strong class="combo" id="hudCombo">×1</strong></div>
+        <div class="stat"><small>Level</small><strong id="hudLevel">1</strong></div>
+        <div class="spacer"></div>
+        <div class="hearts" id="hearts" aria-label="Lives"></div>
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="soundIcon">
+            <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" role="img" aria-label="Game area: move the coin character left and right to catch green candles and coins, and dodge red candles and rug pulls."></canvas>
+
+        <div class="overlay" id="overlay">
+          <h2 id="ovTitle">Ready, <span class="g">degen?</span></h2>
+          <p id="ovText">Green candles and coins are pumping. Red candles and rug pulls are dumping. Catch the pump, dodge the dump — you have 3 lives.</p>
+          <div class="big-score" id="ovScore" hidden>0</div>
+          <div class="rank" id="ovRank" hidden>Paper Hands</div>
+          <div class="row">
+            <button class="btn" id="startBtn" type="button">▶ Start catching</button>
+            <button class="btn ghost" id="copyBtn" type="button" hidden>Copy my score</button>
+          </div>
+          <div class="lb-form" id="lbForm">
+            <div class="lb-row">
+              <input id="lbName" type="text" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name for the leaderboard" />
+              <button class="btn" id="saveScoreBtn" type="button">Save score</button>
+            </div>
+            <p class="lb-msg" id="lbMsg">Save your score to the public leaderboard.</p>
+          </div>
+          <p id="ovHint" style="font-size:13px;color:#7fae95">Move: mouse · finger drag · ← → keys</p>
+        </div>
+      </div>
+
+      <div class="touch-controls" aria-label="Move controls">
+        <button id="leftBtn" type="button" aria-label="Move left">◀</button>
+        <button id="rightBtn" type="button" aria-label="Move right">▶</button>
+      </div>
+    </section>
+
+    <!-- ================= SIDE ================= -->
+    <aside class="side">
+      <div class="card">
+        <h3>Difficulty</h3>
+        <div class="diff" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="chill" aria-pressed="false">Chill<small>1× score</small></button>
+          <button type="button" data-diff="degen" aria-pressed="true">Degen<small>1.5× score</small></button>
+          <button type="button" data-diff="full" aria-pressed="false">Full Send<small>2× score</small></button>
+        </div>
+        <h3 style="margin-top:20px">Next level</h3>
+        <div class="levelbar" aria-hidden="true"><i id="levelFill"></i></div>
+        <p style="margin:8px 0 0;color:var(--muted);font-size:13px;font-weight:500">Every level the chart moves faster. How long can you hold?</p>
+      </div>
+
+      <div class="card" id="lbCard">
+        <h3>🏆 Leaderboard</h3>
+        <div class="lb-filter" role="group" aria-label="Leaderboard filter">
+          <button type="button" data-lbmode="all" aria-pressed="true">All</button>
+          <button type="button" data-lbmode="chill" aria-pressed="false">Chill</button>
+          <button type="button" data-lbmode="degen" aria-pressed="false">Degen</button>
+          <button type="button" data-lbmode="full" aria-pressed="false">Full Send</button>
+        </div>
+        <ol class="lb-list" id="lbList"></ol>
+        <p class="lb-empty" id="lbEmpty" hidden>No scores yet — be the first to ape in!</p>
+        <p class="lb-status" id="lbStatus">Loading leaderboard…</p>
+      </div>
+
+      <div class="card">
+        <h3>Catch / Dodge</h3>
+        <ul class="legend">
+          <li>
+            <span class="ic"><svg width="20" height="34" viewBox="0 0 20 34"><rect x="9" y="1" width="2.5" height="32" fill="#16c784"/><rect x="2" y="8" width="16" height="18" rx="2.5" fill="#16c784"/></svg></span>
+            <span>Green candle<span class="sub">The pump is real</span></span>
+            <span class="pts plus">+10</span>
+          </li>
+          <li>
+            <span class="ic"><svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#f0b90b"/><circle cx="16" cy="16" r="10" fill="none" stroke="#d99a06" stroke-width="2.5"/><path d="M16 10l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#8a6100"/></svg></span>
+            <span>Meme coin<span class="sub">Fresh launch, still pumping</span></span>
+            <span class="pts plus">+15</span>
+          </li>
+          <li>
+            <span class="ic"><svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#2a1245"/><g fill="#14f195"><path d="M11 9h13l-3 4H8z"/><path d="M11 14h13l-3 4H8z" fill="#9945ff"/><path d="M11 19h13l-3 4H8z"/></g></svg></span>
+            <span>SOL token<span class="sub">Rare drop, big points</span></span>
+            <span class="pts plus">+30</span>
+          </li>
+          <li>
+            <span class="ic"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M22 3a13 13 0 1 0 7 20A15 15 0 0 1 22 3z" fill="#ffe27a"/></svg></span>
+            <span>Moon<span class="sub">To the moon. Obviously.</span></span>
+            <span class="pts plus">+75</span>
+          </li>
+          <li>
+            <span class="ic"><svg width="20" height="34" viewBox="0 0 20 34"><rect x="9" y="1" width="2.5" height="32" fill="#ea3943"/><rect x="2" y="8" width="16" height="18" rx="2.5" fill="#ea3943"/></svg></span>
+            <span>Red candle<span class="sub">Dump incoming — dodge it</span></span>
+            <span class="pts minus">−1 ♥</span>
+          </li>
+          <li>
+            <span class="ic"><svg width="36" height="26" viewBox="0 0 36 26"><path d="M4 4h28l-3 16H7z" fill="#b03060"/><path d="M4 4h28l-.8 5H4.8z" fill="#7c1d42"/><path d="M9 21v4M15 21v4M21 21v4M27 21v4" stroke="#e8b4c8" stroke-width="2" stroke-linecap="round"/><text x="18" y="16.5" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff" font-family="monospace">RUG</text></svg></span>
+            <span>Rug pull<span class="sub">Dev vanished. Classic.</span></span>
+            <span class="pts minus">−1 ♥</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>How to play</h3>
+        <ol class="howto">
+          <li>Move with your <b>mouse</b>, <b>finger</b>, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd>.</li>
+          <li>Catch green stuff to build a <b>combo</b> — every 8 in a row raises your multiplier, up to <b>×5</b>.</li>
+          <li>Missing a good drop breaks the combo. Touching red costs a <b>life</b>.</li>
+          <li>Press <kbd>Space</kbd> to pause. Survive the chart.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3>This session</h3>
+        <div class="session">
+          <div class="cell"><small>Best score</small><strong id="bestScore">0</strong></div>
+          <div class="cell"><small>Games played</small><strong id="gamesPlayed">0</strong></div>
+          <div class="cell"><small>Caught</small><strong id="statCaught">0</strong></div>
+          <div class="cell"><small>Rugs dodged</small><strong id="statDodged">0</strong></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Just a game — not financial advice. Always DYOR before aping. 🐸</footer>
+  <p class="sr-only" aria-live="polite" id="liveRegion"></p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var overlay = document.getElementById("overlay");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+  var ovScore = document.getElementById("ovScore");
+  var ovRank = document.getElementById("ovRank");
+  var ovHint = document.getElementById("ovHint");
+  var startBtn = document.getElementById("startBtn");
+  var copyBtn = document.getElementById("copyBtn");
+  var pauseBtn = document.getElementById("pauseBtn");
+  var soundBtn = document.getElementById("soundBtn");
+  var hudScore = document.getElementById("hudScore");
+  var hudCombo = document.getElementById("hudCombo");
+  var hudLevel = document.getElementById("hudLevel");
+  var heartsEl = document.getElementById("hearts");
+  var levelFill = document.getElementById("levelFill");
+  var live = document.getElementById("liveRegion");
+
+  var DIFF = {
+    chill: { speed: 0.8,  spawn: 900, scoreMul: 1 },
+    degen: { speed: 1.0,  spawn: 680, scoreMul: 1.5 },
+    full:  { speed: 1.3,  spawn: 500, scoreMul: 2 }
+  };
+  var diffKey = "degen";
+
+  var W = 800, H = 600;
+  var state = "ready"; // ready | playing | paused | over
+  var score = 0, lives = 3, combo = 0, level = 1, elapsed = 0;
+  var best = 0, games = 0, totalCaught = 0, totalDodged = 0;
+  var runCaught = 0, runDodged = 0;
+  var items = [], particles = [], floaters = [];
+  var spawnTimer = 0, shake = 0, flashRed = 0, invuln = 0;
+  var lastTs = 0, chartT = 0;
+  var soundOn = true, audioCtx = null;
+
+  var player = { x: 400, targetX: 400, vx: 0, r: 34, squash: 0, tilt: 0 };
+  var keys = { left: false, right: false };
+  var holdDir = 0;
+
+  var GOOD_MSGS = ["Diamond hands!", "Number go up!", "Still holding!", "WAGMI!", "Green is good!", "Aped in!"];
+  var BAD_MSGS = ["RUG PULL!", "Dev dumped!", "Paper hands...", "Liquidated!", "Ouch. Red day."];
+
+  /* ---------- sizing ---------- */
+  function resize(){
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, rect.width);
+    H = Math.max(300, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    player.r = Math.max(28, Math.min(40, W * 0.055));
+    player.x = clamp(player.x, player.r, W - player.r);
+    player.targetX = clamp(player.targetX, player.r, W - player.r);
+  }
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  window.addEventListener("resize", resize);
+
+  /* ---------- audio ---------- */
+  function ensureAudio(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function tone(freq, dur, type, vol, slideTo){
+    if (!soundOn || !audioCtx) return;
+    var t = audioCtx.currentTime;
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+    g.gain.setValueAtTime(vol || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxCatch(){
+    var base = 520 + Math.min(combo, 24) * 22;
+    tone(base, 0.12, "triangle", 0.14, base * 1.5);
+    tone(base * 2, 0.09, "sine", 0.07, base * 2.4);
+  }
+  function sfxBad(){ tone(220, 0.32, "sawtooth", 0.13, 55); }
+  function sfxLevel(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){ tone(f,0.16,"triangle",0.12); }, i*80); }); }
+  function sfxOver(){ [392,330,262,196].forEach(function(f,i){ setTimeout(function(){ tone(f,0.26,"triangle",0.12); }, i*150); }); }
+
+  /* ---------- HUD ---------- */
+  var heartSVG = '<svg viewBox="0 0 24 24" fill="#ff5c66" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.3 12 21 12 21z" transform="scale(0.92) translate(1 0)"/></svg>';
+  function renderHearts(){
+    var html = "";
+    for (var i = 0; i < 3; i++){
+      html += '<span class="' + (i < lives ? "" : "lost") + '">' + heartSVG + "</span>";
+    }
+    heartsEl.innerHTML = html;
+    heartsEl.setAttribute("aria-label", lives + " lives left");
+  }
+  function multiplier(){ return Math.min(5, 1 + Math.floor(combo / 8)); }
+  function renderHUD(){
+    hudScore.textContent = score.toLocaleString("en-US");
+    hudCombo.textContent = "×" + multiplier() + (combo > 1 ? "  (" + combo + ")" : "");
+    hudLevel.textContent = level;
+    renderHearts();
+    document.getElementById("bestScore").textContent = best.toLocaleString("en-US");
+    document.getElementById("gamesPlayed").textContent = games;
+    document.getElementById("statCaught").textContent = totalCaught;
+    document.getElementById("statDodged").textContent = totalDodged;
+  }
+
+  /* ---------- game flow ---------- */
+  function startGame(){
+    ensureAudio();
+    score = 0; lives = 3; combo = 0; level = 1; elapsed = 0;
+    runCaught = 0; runDodged = 0;
+    items = []; particles = []; floaters = [];
+    spawnTimer = 350; shake = 0; flashRed = 0; invuln = 0;
+    player.x = W / 2; player.targetX = W / 2; player.vx = 0;
+    state = "playing";
+    games++;
+    overlay.hidden = true;
+    if (lbForm) lbForm.classList.remove("show");
+    renderHUD();
+    live.textContent = "Game started. Catch the green candles.";
+  }
+  function pauseGame(){
+    if (state !== "playing") return;
+    state = "paused";
+    ovTitle.innerHTML = "Paused";
+    ovText.textContent = "Chart is frozen. Your bags are safe... for now.";
+    ovScore.hidden = true; ovRank.hidden = true; copyBtn.hidden = true;
+    startBtn.textContent = "▶ Keep holding";
+    ovHint.textContent = "Press Space to resume";
+    overlay.hidden = false;
+  }
+  function resumeGame(){
+    if (state !== "paused") return;
+    ensureAudio();
+    state = "playing";
+    overlay.hidden = true;
+  }
+  function rankFor(s){
+    if (s >= 2500) return "Moon Whale";
+    if (s >= 1500) return "Diamond Hands";
+    if (s >= 900)  return "Certified Degen";
+    if (s >= 450)  return "Bag Holder";
+    if (s >= 150)  return "Paper Hands";
+    return "Exit Liquidity";
+  }
+  function gameOver(){
+    state = "over";
+    sfxOver();
+    if (score > best) best = score;
+    ovTitle.innerHTML = 'Rekt. <span class="r">GG.</span>';
+    ovText.textContent = "You caught " + runCaught + " drops and dodged " + runDodged +
+      " rugs before the chart got you. Best score this session: " + best.toLocaleString("en-US") + ".";
+    ovScore.textContent = score.toLocaleString("en-US");
+    ovScore.hidden = false;
+    ovRank.textContent = rankFor(score);
+    ovRank.hidden = false;
+    startBtn.textContent = "↻ Ape in again";
+    copyBtn.hidden = false;
+    copyBtn.textContent = "Copy my score";
+    ovHint.textContent = "One more run? The next candle could be green.";
+    overlay.hidden = false;
+    if (lbForm){
+      lbForm.classList.add("show");
+      saveScoreBtn.disabled = false;
+      saveScoreBtn.textContent = "Save score";
+      lbMsg.textContent = "Save your score to the public leaderboard.";
+      lbMsg.className = "lb-msg";
+      try {
+        var savedName = localStorage.getItem("cc_name");
+        if (savedName) lbNameInput.value = savedName;
+      } catch (e) {}
+    }
+    renderHUD();
+    live.textContent = "Game over. Score " + score + ". Rank: " + rankFor(score) + ".";
+  }
+
+  startBtn.addEventListener("click", function(){
+    if (state === "paused") resumeGame(); else startGame();
+  });
+  pauseBtn.addEventListener("click", function(){
+    if (state === "playing") pauseGame();
+    else if (state === "paused") resumeGame();
+  });
+  soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-label", soundOn ? "Mute sound" : "Unmute sound");
+    document.getElementById("soundIcon").style.opacity = soundOn ? "1" : "0.35";
+    if (soundOn){ ensureAudio(); tone(660, 0.1, "triangle", 0.1); }
+  });
+  copyBtn.addEventListener("click", function(){
+    var text = "I scored " + score.toLocaleString("en-US") + " in Candle Catcher and ranked " +
+      rankFor(score) + " — caught " + runCaught + " drops, dodged " + runDodged + " rug pulls. Can you beat it?";
+    function done(){ copyBtn.textContent = "Copied!"; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ copyBtn.textContent = text; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  document.querySelectorAll(".diff button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      diffKey = btn.getAttribute("data-diff");
+      document.querySelectorAll(".diff button").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      ensureAudio(); tone(740, 0.08, "triangle", 0.08);
+    });
+  });
+
+  /* ---------- input ---------- */
+  function pointerToX(e){
+    var rect = canvas.getBoundingClientRect();
+    return clamp(e.clientX - rect.left, player.r, W - player.r);
+  }
+  canvas.addEventListener("pointermove", function(e){
+    if (e.pointerType === "mouse" || e.buttons > 0) player.targetX = pointerToX(e);
+  });
+  canvas.addEventListener("pointerdown", function(e){
+    player.targetX = pointerToX(e);
+    ensureAudio();
+  });
+  window.addEventListener("keydown", function(e){
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A"){ keys.left = true; e.preventDefault(); }
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D"){ keys.right = true; e.preventDefault(); }
+    if (e.key === " " || e.key === "Spacebar"){
+      e.preventDefault();
+      if (state === "playing") pauseGame();
+      else if (state === "paused") resumeGame();
+      else startGame();
+    }
+  });
+  window.addEventListener("keyup", function(e){
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  });
+  function bindHold(id, dir){
+    var el = document.getElementById(id);
+    function on(e){ e.preventDefault(); holdDir = dir; ensureAudio(); }
+    function off(){ if (holdDir === dir) holdDir = 0; }
+    el.addEventListener("pointerdown", on);
+    el.addEventListener("pointerup", off);
+    el.addEventListener("pointerleave", off);
+    el.addEventListener("pointercancel", off);
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  }
+  bindHold("leftBtn", -1);
+  bindHold("rightBtn", 1);
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && state === "playing") pauseGame();
+  });
+
+  /* ---------- spawning ---------- */
+  var TYPES = [
+    { kind: "candle", good: true,  pts: 10, w: 34 },
+    { kind: "coin",   good: true,  pts: 15, w: 26 },
+    { kind: "sol",    good: true,  pts: 30, w: 8 },
+    { kind: "moon",   good: true,  pts: 75, w: 3 },
+    { kind: "red",    good: false, pts: -15, w: 19 },
+    { kind: "rug",    good: false, pts: -25, w: 10 }
+  ];
+  function pickType(){
+    var total = 0, i;
+    for (i = 0; i < TYPES.length; i++) total += TYPES[i].w;
+    var roll = Math.random() * total;
+    for (i = 0; i < TYPES.length; i++){
+      roll -= TYPES[i].w;
+      if (roll <= 0) return TYPES[i];
+    }
+    return TYPES[0];
+  }
+  function spawn(){
+    var t = pickType();
+    var d = DIFF[diffKey];
+    var size = t.kind === "rug" ? 30 : (t.kind === "candle" || t.kind === "red") ? 20 : 19;
+    items.push({
+      kind: t.kind, good: t.good, pts: t.pts,
+      x: 34 + Math.random() * (W - 68),
+      y: -46,
+      r: size,
+      vy: (175 + Math.random() * 130) * d.speed * (1 + (level - 1) * 0.13) * (H / 560),
+      sway: Math.random() * Math.PI * 2,
+      swayAmp: 8 + Math.random() * 22,
+      rot: (Math.random() - 0.5) * 0.5,
+      vr: (Math.random() - 0.5) * 1.4
+    });
+  }
+
+  /* ---------- effects ---------- */
+  function burst(x, y, color, n){
+    for (var i = 0; i < n; i++){
+      var a = Math.random() * Math.PI * 2;
+      var sp = 60 + Math.random() * 220;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90,
+        life: 0.55 + Math.random() * 0.4, age: 0,
+        r: 2 + Math.random() * 3.5, color: color
+      });
+    }
+  }
+  function floater(x, y, text, color, big){
+    floaters.push({ x: x, y: y, text: text, color: color, age: 0, life: big ? 1.25 : 0.9, big: !!big });
+  }
+
+  /* ---------- update ---------- */
+  function update(dt){
+    chartT += dt;
+    if (state !== "playing"){
+      updateFx(dt);
+      return;
+    }
+    elapsed += dt;
+    var newLevel = 1 + Math.floor(elapsed / 20);
+    if (newLevel !== level){
+      level = newLevel;
+      sfxLevel();
+      floater(W / 2, H * 0.32, "LEVEL " + level + " — chart speeding up!", "#14f195", true);
+      renderHUD();
+    }
+    levelFill.style.width = ((elapsed % 20) / 20 * 100).toFixed(1) + "%";
+
+    // player movement
+    var keyDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + holdDir;
+    if (keyDir !== 0){
+      player.targetX = clamp(player.targetX + keyDir * 560 * dt, player.r, W - player.r);
+    }
+    var prevX = player.x;
+    player.x += (player.targetX - player.x) * Math.min(1, dt * 14);
+    player.vx = dt > 0 ? (player.x - prevX) / dt : 0;
+    player.tilt = clamp(player.vx / 1400, -0.32, 0.32);
+    player.squash = Math.max(0, player.squash - dt * 5);
+    if (invuln > 0) invuln -= dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 2.4);
+    if (flashRed > 0) flashRed = Math.max(0, flashRed - dt * 2.2);
+
+    // spawning
+    spawnTimer -= dt * 1000;
+    if (spawnTimer <= 0){
+      spawn();
+      var d = DIFF[diffKey];
+      spawnTimer = Math.max(300, d.spawn - (level - 1) * 55) * (0.75 + Math.random() * 0.5);
+    }
+
+    var catchY = H - 64 - player.r * 0.55;
+    for (var i = items.length - 1; i >= 0; i--){
+      var it = items[i];
+      it.y += it.vy * dt;
+      it.sway += dt * 2.2;
+      it.rot += it.vr * dt;
+      var ix = it.x + Math.sin(it.sway) * it.swayAmp * 0.35;
+
+      var caught = Math.abs(ix - player.x) < player.r + it.r * 0.72 &&
+                   it.y > catchY - it.r && it.y < H - 30;
+      if (caught){
+        items.splice(i, 1);
+        onCatch(it, ix);
+        continue;
+      }
+      if (it.y - it.r > H + 10){
+        items.splice(i, 1);
+        if (it.good){
+          if (combo >= 4) floater(ix, H - 96, "Combo broken", "#93b3a2", false);
+          combo = 0;
+          renderHUD();
+        } else {
+          runDodged++; totalDodged++;
+          score += 2;
+          renderHUD();
+        }
+      }
+    }
+    updateFx(dt);
+  }
+
+  function onCatch(it, ix){
+    var d = DIFF[diffKey];
+    if (it.good){
+      combo++;
+      runCaught++; totalCaught++;
+      var gained = Math.round(it.pts * multiplier() * d.scoreMul);
+      score += gained;
+      player.squash = 1;
+      sfxCatch();
+      var color = it.kind === "moon" ? "#ffe27a" : it.kind === "sol" ? "#14f195" : it.kind === "coin" ? "#f0b90b" : "#16c784";
+      burst(ix, it.y, color, it.kind === "moon" ? 34 : 16);
+      floater(ix, it.y - 26, "+" + gained, color, it.pts >= 30);
+      if (combo > 0 && combo % 8 === 0){
+        floater(player.x, H - 150, "COMBO ×" + multiplier() + " — " + GOOD_MSGS[Math.floor(Math.random() * GOOD_MSGS.length)], "#14f195", true);
+      } else if (it.kind === "moon"){
+        floater(W / 2, H * 0.3, "TO THE MOON!", "#ffe27a", true);
+      }
+    } else {
+      if (invuln > 0) return;
+      lives--;
+      combo = 0;
+      invuln = 0.9;
+      shake = 1;
+      flashRed = 1;
+      score = Math.max(0, score + it.pts);
+      sfxBad();
+      burst(ix, it.y, "#ea3943", 24);
+      floater(ix, it.y - 26, it.kind === "rug" ? "RUG PULL!" : BAD_MSGS[Math.floor(Math.random() * BAD_MSGS.length)], "#ff5c66", true);
+      if (navigator.vibrate) navigator.vibrate(70);
+      renderHUD();
+      if (lives <= 0){ gameOver(); return; }
+    }
+    renderHUD();
+  }
+
+  function updateFx(dt){
+    var i;
+    for (i = particles.length - 1; i >= 0; i--){
+      var p = particles[i];
+      p.age += dt;
+      if (p.age >= p.life){ particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += 520 * dt;
+    }
+    for (i = floaters.length - 1; i >= 0; i--){
+      var f = floaters[i];
+      f.age += dt; f.y -= 46 * dt;
+      if (f.age >= f.life) floaters.splice(i, 1);
+    }
+  }
+
+  /* ---------- drawing ---------- */
+  function drawBackground(){
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#0a1c12");
+    grad.addColorStop(1, "#06120b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // grid
+    ctx.strokeStyle = "rgba(20,241,149,0.07)";
+    ctx.lineWidth = 1;
+    var step = 56;
+    ctx.beginPath();
+    for (var x = step; x < W; x += step){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (var y = step; y < H; y += step){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    // faint background candles
+    var seed = [0.32,0.55,0.42,0.68,0.5,0.78,0.6,0.88,0.72,0.95,0.8,1.0];
+    var bw = W / seed.length;
+    for (var i = 0; i < seed.length; i++){
+      var up = i % 3 !== 2;
+      var top = H * (1 - seed[i] * 0.72) - 40;
+      var bh = 46 + (i % 4) * 16;
+      ctx.fillStyle = up ? "rgba(22,199,132,0.10)" : "rgba(234,57,67,0.10)";
+      ctx.fillRect(i * bw + bw * 0.28, top, bw * 0.44, bh);
+      ctx.fillRect(i * bw + bw * 0.48, top - 16, 2, bh + 32);
+    }
+
+    // animated chart line
+    ctx.beginPath();
+    for (var px = 0; px <= W; px += 8){
+      var t = px / W;
+      var py = H * 0.78 - t * H * 0.42
+        + Math.sin(t * 9 + chartT * 1.6) * 16
+        + Math.sin(t * 23 - chartT * 2.3) * 7;
+      if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "rgba(20,241,149,0.35)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    ctx.fillStyle = "rgba(20,241,149,0.05)";
+    ctx.fill();
+
+    // moon in the sky
+    ctx.save();
+    ctx.translate(W - 64, 62);
+    ctx.fillStyle = "rgba(255,226,122,0.9)";
+    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0a1c12";
+    ctx.beginPath(); ctx.arc(11, -6, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // floor
+    ctx.fillStyle = "#0d2417";
+    ctx.fillRect(0, H - 34, W, 34);
+    ctx.fillStyle = "rgba(20,241,149,0.5)";
+    ctx.fillRect(0, H - 34, W, 2);
+  }
+
+  function drawCandle(x, y, r, color, rot){
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot * 0.35);
+    ctx.shadowColor = color; ctx.shadowBlur = 14;
+    ctx.fillStyle = color;
+    ctx.fillRect(-2, -r - 9, 4, (r + 9) * 2);
+    roundRect(-r * 0.72, -r, r * 1.44, r * 2, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    roundRect(-r * 0.72, -r, r * 0.55, r * 2, 5);
+    ctx.fill();
+    ctx.restore();
+  }
+  function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function drawCoin(x, y, r, rot){
+    ctx.save();
+    ctx.translate(x, y);
+    var squeeze = Math.abs(Math.cos(chartT * 4 + rot * 3)) * 0.55 + 0.45;
+    ctx.scale(squeeze, 1);
+    ctx.shadowColor = "#f0b90b"; ctx.shadowBlur = 16;
+    var g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.2, 0, 0, r);
+    g.addColorStop(0, "#ffe27a"); g.addColorStop(1, "#e09c00");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#b8860b"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(138,97,0,0.65)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2); ctx.stroke();
+    // star
+    ctx.fillStyle = "#8a6100";
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++){
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var rad = i % 2 === 0 ? r * 0.42 : r * 0.18;
+      var sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawSol(x, y, r, rot){
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(Math.sin(rot) * 0.2);
+    ctx.shadowColor = "#9945ff"; ctx.shadowBlur = 18;
+    ctx.fillStyle = "#22103f";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#9945ff"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2); ctx.stroke();
+    var bars = ["#14f195", "#9945ff", "#14f195"];
+    for (var i = 0; i < 3; i++){
+      ctx.fillStyle = bars[i];
+      var by = -r * 0.52 + i * r * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, by);
+      ctx.lineTo(r * 0.62, by);
+      ctx.lineTo(r * 0.42, by + r * 0.3);
+      ctx.lineTo(-r * 0.62, by + r * 0.3);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawMoon(x, y, r){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = "#ffe27a"; ctx.shadowBlur = 24;
+    ctx.fillStyle = "#ffe27a";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(r * 0.45, -r * 0.3, r * 0.82, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
+    // sparkles
+    ctx.fillStyle = "rgba(255,226,122,0.9)";
+    [[-r-8,-r*0.6],[r*0.7,-r-6],[-r*0.9,r*0.7]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(x + p[0], y + p[1], 2.4, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  function drawRug(x, y, r, rot){
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(Math.sin(rot * 2) * 0.22);
+    ctx.shadowColor = "#ea3943"; ctx.shadowBlur = 14;
+    // carpet body
+    ctx.fillStyle = "#b03060";
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.25, -r * 0.62);
+    ctx.lineTo(r * 1.25, -r * 0.62);
+    ctx.lineTo(r * 1.02, r * 0.55);
+    ctx.lineTo(-r * 1.02, r * 0.55);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#7c1d42";
+    ctx.fillRect(-r * 1.25, -r * 0.62, r * 2.5, r * 0.34);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.6;
+    ctx.strokeRect(-r * 0.92, -r * 0.12, r * 1.84, r * 0.5);
+    // fringe
+    ctx.strokeStyle = "#e8b4c8"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (var i = -3; i <= 3; i++){
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.3, r * 0.55);
+      ctx.lineTo(i * r * 0.3, r * 0.55 + 9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 " + Math.round(r * 0.52) + "px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("RUG", 0, r * 0.14);
+    ctx.restore();
+  }
+  function drawItem(it){
+    var ix = it.x + Math.sin(it.sway) * it.swayAmp * 0.35;
+    if (it.kind === "candle") drawCandle(ix, it.y, it.r, "#16c784", it.rot);
+    else if (it.kind === "red") drawCandle(ix, it.y, it.r, "#ea3943", it.rot);
+    else if (it.kind === "coin") drawCoin(ix, it.y, it.r, it.rot);
+    else if (it.kind === "sol") drawSol(ix, it.y, it.r, it.rot);
+    else if (it.kind === "moon") drawMoon(ix, it.y, it.r);
+    else if (it.kind === "rug") drawRug(ix, it.y, it.r, it.rot);
+  }
+
+  function drawPlayer(){
+    var r = player.r;
+    var bob = state === "playing" ? Math.sin(chartT * 6) * 2.5 : Math.sin(chartT * 2.4) * 3.5;
+    var x = player.x;
+    var y = H - 34 - r + bob;
+    var sq = player.squash;
+    var blink = invuln > 0 && Math.floor(chartT * 14) % 2 === 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (blink) ctx.globalAlpha = 0.35;
+
+    // shadow
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, r + 4 - bob, r * 0.85, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(player.tilt);
+    ctx.scale(1 + sq * 0.16, 1 - sq * 0.14);
+
+    // feet
+    var step = Math.sin(chartT * 10) * clamp(Math.abs(player.vx) / 60, 0, 6);
+    ctx.fillStyle = "#5b3a8c";
+    roundRect(-r * 0.62 - step, r * 0.78, r * 0.55, r * 0.3, 6); ctx.fill();
+    roundRect(r * 0.1 + step, r * 0.78, r * 0.55, r * 0.3, 6); ctx.fill();
+
+    // arms up, ready to catch
+    ctx.strokeStyle = "#c98a00";
+    ctx.lineWidth = r * 0.22; ctx.lineCap = "round";
+    var wave = Math.sin(chartT * 7) * 4;
+    ctx.beginPath(); ctx.moveTo(-r * 0.8, r * 0.15); ctx.lineTo(-r * 1.18, -r * 0.62 + wave); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.8, r * 0.15); ctx.lineTo(r * 1.18, -r * 0.62 - wave); ctx.stroke();
+    ctx.fillStyle = "#ffe27a";
+    ctx.beginPath(); ctx.arc(-r * 1.18, -r * 0.62 + wave, r * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 1.18, -r * 0.62 - wave, r * 0.17, 0, Math.PI * 2); ctx.fill();
+
+    // coin body
+    var g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.2, 0, 0, r * 1.05);
+    g.addColorStop(0, "#ffe98a"); g.addColorStop(0.65, "#f0b90b"); g.addColorStop(1, "#d99a06");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a87400"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(138,97,0,0.55)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2); ctx.stroke();
+
+    // cap (backwards, degen style)
+    ctx.fillStyle = "#9945ff";
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.52, r * 0.72, Math.PI, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#7c2ee0";
+    roundRect(r * 0.42, -r * 0.72, r * 0.72, r * 0.2, r * 0.1); ctx.fill();
+    ctx.fillStyle = "#14f195";
+    ctx.beginPath(); ctx.arc(0, -r * 1.22, r * 0.13, 0, Math.PI * 2); ctx.fill();
+
+    // face
+    var look = clamp(player.vx / 500, -1, 1) * r * 0.09;
+    ctx.fillStyle = "#3a2a00";
+    ctx.beginPath(); ctx.arc(-r * 0.3 + look, -r * 0.08, r * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 0.3 + look, -r * 0.08, r * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(-r * 0.27 + look, -r * 0.12, r * 0.035, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 0.33 + look, -r * 0.12, r * 0.035, 0, Math.PI * 2); ctx.fill();
+    // shades line
+    ctx.strokeStyle = "rgba(58,42,0,0.5)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-r * 0.52, -r * 0.1); ctx.lineTo(r * 0.52, -r * 0.1); ctx.stroke();
+    // grin
+    ctx.strokeStyle = "#3a2a00"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(look * 0.6, r * 0.18, r * 0.34, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    // cheeks
+    ctx.fillStyle = "rgba(255,120,90,0.45)";
+    ctx.beginPath(); ctx.arc(-r * 0.55, r * 0.24, r * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 0.55, r * 0.24, r * 0.14, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.save();
+    if (shake > 0){
+      ctx.translate((Math.random() - 0.5) * 14 * shake, (Math.random() - 0.5) * 10 * shake);
+    }
+    drawBackground();
+    for (var i = 0; i < items.length; i++) drawItem(items[i]);
+    drawPlayer();
+
+    // particles
+    for (var j = 0; j < particles.length; j++){
+      var p = particles[j];
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // floaters
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var k = 0; k < floaters.length; k++){
+      var f = floaters[k];
+      ctx.globalAlpha = Math.max(0, 1 - f.age / f.life);
+      ctx.font = "700 " + (f.big ? 25 : 18) + "px 'Chakra Petch', sans-serif";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(4,16,10,0.85)";
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    if (flashRed > 0){
+      ctx.fillStyle = "rgba(234,57,67," + (flashRed * 0.22).toFixed(3) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function loop(ts){
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- public leaderboard (Google Apps Script + Sheet) ---------- */
+  var LB_URL = "https://script.google.com/macros/s/AKfycbw23zmpUtAJdQGH2gv55vOgl7UrzP-njTubj7w_feGZsij5W2tXUUIUm6ZwvBt8zvjo_A/exec";
+  var lbForm = document.getElementById("lbForm");
+  var lbNameInput = document.getElementById("lbName");
+  var saveScoreBtn = document.getElementById("saveScoreBtn");
+  var lbMsg = document.getElementById("lbMsg");
+  var lbList = document.getElementById("lbList");
+  var lbEmpty = document.getElementById("lbEmpty");
+  var lbStatus = document.getElementById("lbStatus");
+  var lbFilter = "all";
+  var lbCache = [];
+  var lastSaved = null; // {name, score, mode} of the score just saved, to highlight it
+
+  function escHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function renderLb(){
+    var rows = lbCache.filter(function(r){ return lbFilter === "all" || r.mode === lbFilter; });
+    if (!rows.length){
+      lbList.innerHTML = "";
+      lbEmpty.hidden = false;
+      return;
+    }
+    lbEmpty.hidden = true;
+    var html = "";
+    rows.forEach(function(r, i){
+      var isMe = lastSaved && r.name === lastSaved.name && r.score === lastSaved.score && r.mode === lastSaved.mode;
+      html += '<li class="' + (i < 3 ? "top" : "") + (isMe ? " me" : "") + '">' +
+        '<span class="pos">' + (i + 1) + '</span>' +
+        '<span class="nm">' + escHtml(r.name || "Anon") + (isMe ? " ★" : "") + '</span>' +
+        '<span class="md">' + escHtml(r.mode || "") + '</span>' +
+        '<span class="sc">' + Number(r.score || 0).toLocaleString("en-US") + '</span>' +
+        '</li>';
+    });
+    lbList.innerHTML = html;
+  }
+  function fetchLb(){
+    lbStatus.textContent = "Loading leaderboard…";
+    return fetch(LB_URL, { method: "GET", redirect: "follow" })
+      .then(function(res){ return res.json(); })
+      .then(function(data){
+        lbCache = (data && data.scores) || [];
+        renderLb();
+        lbStatus.textContent = lbCache.length
+          ? "Top " + lbCache.length + " scores · updated just now"
+          : "No scores yet — be the first to ape in!";
+        return lbCache;
+      })
+      .catch(function(){
+        lbStatus.textContent = "Leaderboard offline right now — your score is still saved locally. Try again later.";
+        return [];
+      });
+  }
+  document.querySelectorAll(".lb-filter button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      lbFilter = btn.getAttribute("data-lbmode");
+      document.querySelectorAll(".lb-filter button").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderLb();
+    });
+  });
+  if (saveScoreBtn){
+    saveScoreBtn.addEventListener("click", function(){
+      var name = (lbNameInput.value || "").trim().slice(0, 20) || "Anon";
+      try { localStorage.setItem("cc_name", name); } catch (e) {}
+      saveScoreBtn.disabled = true;
+      saveScoreBtn.textContent = "Saving…";
+      lbMsg.textContent = "Saving your score…";
+      lbMsg.className = "lb-msg";
+      var payload = {
+        name: name,
+        score: score,
+        mode: diffKey,
+        rank: rankFor(score),
+        combo: multiplier(),
+        level: level
+      };
+      fetch(LB_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      })
+        // Note: Apps Script answers a POST with a redirect, so the reply
+        // we get back is the leaderboard itself, not the save receipt.
+        // The row is already written by then, so we confirm by re-reading
+        // the leaderboard and finding our own entry in it.
+        .then(function(){ return fetchLb(); })
+        .then(function(rows){
+          var pos = -1;
+          for (var i = 0; i < rows.length; i++){
+            if (rows[i].name === payload.name && rows[i].score === payload.score && rows[i].mode === payload.mode){ pos = i + 1; break; }
+          }
+          lastSaved = payload;
+          renderLb();
+          if (pos > 0){
+            lbMsg.textContent = "Saved! You're #" + pos + " on the leaderboard. 🏆";
+          } else {
+            lbMsg.textContent = "Saved to the leaderboard! 🏆";
+          }
+          lbMsg.className = "lb-msg ok";
+          saveScoreBtn.textContent = "Saved ✓";
+        })
+        .catch(function(){
+          lbMsg.textContent = "Couldn't reach the leaderboard — check your connection and try again.";
+          lbMsg.className = "lb-msg err";
+          saveScoreBtn.disabled = false;
+          saveScoreBtn.textContent = "Save score";
+        });
+    });
+  }
+
+  resize();
+  // re-measure after fonts/layout settle
+  setTimeout(resize, 60);
+  player.x = W / 2; player.targetX = W / 2;
+  renderHUD();
+  fetchLb();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
